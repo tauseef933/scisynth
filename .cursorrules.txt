@@ -1,0 +1,9 @@
+Project: SciSynth — multi-agent RAG system for scientific paper analysis.
+Stack: Python 3.11, FastAPI, LangGraph, Qdrant, Ollama, PostgreSQL, Redis, Docker Compose.
+Rules:
+- Write production code only. No TODOs, no placeholder functions, no stub returns.
+- Type-annotate every function. Use Pydantic v2 for all data models.
+- One file per concern. No monolithic files.
+- Never repeat code I already have. Ask if unsure.
+- No explanations unless I ask. Code only.
+- If a decision needs my input, ask ONE question, then pause.
