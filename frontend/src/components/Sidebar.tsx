@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { apiErrorMessage, apiFetch } from "../api";
 import { SessionSummary } from "../types";
 
 interface Props {
@@ -30,10 +31,12 @@ function SkeletonRow() {
 export function Sidebar({ activeSessionId, onSelectSession }: Props) {
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [creating, setCreating] = useState(false);
 
   const fetchSessions = useCallback(async () => {
     try {
-      const res = await fetch("/sessions");
+      const res = await apiFetch("/sessions");
       if (res.ok) setSessions(await res.json());
     } catch {
       // silently fail
@@ -49,15 +52,21 @@ export function Sidebar({ activeSessionId, onSelectSession }: Props) {
   }, [fetchSessions]);
 
   const newSession = async () => {
+    setCreating(true);
+    setError("");
     try {
-      const res = await fetch("/sessions", { method: "POST" });
-      if (res.ok) {
-        const data: SessionSummary = await res.json();
-        onSelectSession(data.session_id);
-        fetchSessions();
+      const res = await apiFetch("/sessions", { method: "POST" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error((body as { detail?: string }).detail ?? `Failed to create session: ${res.status}`);
       }
-    } catch {
-      // silently fail
+      const data: SessionSummary = await res.json();
+      onSelectSession(data.session_id);
+      fetchSessions();
+    } catch (e) {
+      setError(apiErrorMessage(e, "Failed to create session"));
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -97,7 +106,8 @@ export function Sidebar({ activeSessionId, onSelectSession }: Props) {
         </span>
         <button
           onClick={newSession}
-          className="flex items-center gap-1.5 px-2.5 py-1 bg-[#6366F1] hover:bg-[#4F46E5] text-white text-xs font-semibold rounded-lg transition-all duration-150"
+          disabled={creating}
+          className="flex items-center gap-1.5 px-2.5 py-1 bg-[#6366F1] hover:bg-[#4F46E5] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-lg transition-all duration-150"
         >
           <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
@@ -105,6 +115,12 @@ export function Sidebar({ activeSessionId, onSelectSession }: Props) {
           New
         </button>
       </div>
+
+      {error && (
+        <div className="mx-3 mb-2 px-3 py-2 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/30">
+          <p className="text-[11px] text-[#EF4444] leading-relaxed">{error}</p>
+        </div>
+      )}
 
       {/* Session list */}
       <div className="flex-1 overflow-y-auto px-3 pb-4">
