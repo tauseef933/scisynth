@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { apiFetch } from "../api";
 import { AnalysisResult, Citation } from "../types";
 
 interface Props {
@@ -57,7 +58,7 @@ export function ResultPanel({ result, sessionId }: Props) {
     setDownloading(true);
     setReportError("");
     try {
-      const res = await fetch("/report", {
+      const res = await apiFetch("/report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ session_id: sessionId }),

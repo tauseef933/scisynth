@@ -1,4 +1,10 @@
 import React, { useCallback, useRef, useState } from "react";
+import { apiErrorMessage, apiFetch } from "../api";
+
+function isPdfFile(file: File): boolean {
+  const name = file.name.toLowerCase();
+  return file.type === "application/pdf" || name.endsWith(".pdf");
+}
 
 type UploadStatus = "idle" | "uploading" | "processing" | "done" | "error";
 
@@ -22,10 +28,11 @@ export function UploadZone({ onUploaded }: Props) {
   const [activeStep, setActiveStep] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const dragCountRef = useRef(0);
 
   const uploadFile = useCallback(
     async (file: File) => {
-      if (!file.name.endsWith(".pdf")) {
+      if (!isPdfFile(file)) {
         setErrorMsg("Only PDF files are accepted.");
         setStatus("error");
         return;
@@ -40,8 +47,11 @@ export function UploadZone({ onUploaded }: Props) {
       form.append("file", file);
 
       try {
-        const res = await fetch("/upload", { method: "POST", body: form });
-        if (!res.ok) throw new Error(`Upload failed: ${res.status}`);
+        const res = await apiFetch("/upload", { method: "POST", body: form });
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error((body as { detail?: string }).detail ?? `Upload failed: ${res.status}`);
+        }
         const data = await res.json();
         const docId: string = data.document_id;
 
@@ -68,7 +78,7 @@ export function UploadZone({ onUploaded }: Props) {
         }, 500);
       } catch (e) {
         if (intervalRef.current) clearInterval(intervalRef.current);
-        setErrorMsg(e instanceof Error ? e.message : "Unknown error");
+        setErrorMsg(apiErrorMessage(e, "Unknown error"));
         setStatus("error");
       }
     },
@@ -78,9 +88,16 @@ export function UploadZone({ onUploaded }: Props) {
   const onDrop = useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
       e.preventDefault();
+      e.stopPropagation();
+      dragCountRef.current = 0;
       setIsDragging(false);
-      const file = e.dataTransfer.files[0];
-      if (file) uploadFile(file);
+      const file = e.dataTransfer.files?.[0];
+      if (!file) {
+        setErrorMsg("No file detected. Try again or use the file picker.");
+        setStatus("error");
+        return;
+      }
+      uploadFile(file);
     },
     [uploadFile]
   );
@@ -122,18 +139,31 @@ export function UploadZone({ onUploaded }: Props) {
       <input
         ref={inputRef}
         type="file"
-        accept=".pdf"
+        accept=".pdf,application/pdf"
         className="hidden"
         onChange={onFileChange}
       />
 
       <div
         onDrop={onDrop}
-        onDragOver={(e) => {
+        onDragEnter={(e) => {
           e.preventDefault();
+          e.stopPropagation();
+          dragCountRef.current += 1;
           setIsDragging(true);
         }}
-        onDragLeave={() => setIsDragging(false)}
+        onDragOver={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          e.dataTransfer.dropEffect = "copy";
+          setIsDragging(true);
+        }}
+        onDragLeave={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dragCountRef.current = Math.max(0, dragCountRef.current - 1);
+          if (dragCountRef.current === 0) setIsDragging(false);
+        }}
         onClick={() => isClickable && inputRef.current?.click()}
         className={[
           "relative rounded-2xl border-2 border-dashed p-12 text-center transition-all duration-200",

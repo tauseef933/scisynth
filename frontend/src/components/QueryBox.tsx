@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { apiFetch } from "../api";
 import { AnalysisResult, SessionSummary } from "../types";
 
 interface Props {
@@ -8,7 +9,7 @@ interface Props {
 
 async function ensureSession(existingId: string | null): Promise<string> {
   if (existingId) return existingId;
-  const res = await fetch("/sessions", { method: "POST" });
+  const res = await apiFetch("/sessions", { method: "POST" });
   if (!res.ok) throw new Error("Failed to create session");
   const data: SessionSummary = await res.json();
   return data.session_id;
@@ -33,7 +34,7 @@ export function QueryBox({ sessionId, onResult }: Props) {
 
     try {
       const sid = await ensureSession(sessionId);
-      const res = await fetch("/query", {
+      const res = await apiFetch("/query", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query: query.trim(), session_id: sid, top_k: 10 }),
