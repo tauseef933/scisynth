@@ -61,11 +61,20 @@ async def _retrieve(state: GraphState) -> GraphState:
 
 async def _analyze_figures_node(state: GraphState) -> GraphState:
     db: AsyncSession = state["db"]
-    result = await db.execute(select(Figure))
-    all_figures: list[Figure] = list(result.scalars().all())
-    if not all_figures:
+    retrieved_chunks: list[RetrievedChunk] = state.get("retrieved_chunks", [])
+    import uuid as _uuid
+    relevant_doc_ids = {_uuid.UUID(c.document_id) for c in retrieved_chunks if c.document_id}
+
+    if not relevant_doc_ids:
         return {**state, "figure_analyses": []}
-    analyses = await analyze_figures(all_figures, db)
+
+    result = await db.execute(
+        select(Figure).where(Figure.document_id.in_(relevant_doc_ids))
+    )
+    figures: list[Figure] = list(result.scalars().all())
+    if not figures:
+        return {**state, "figure_analyses": []}
+    analyses = await analyze_figures(figures, db)
     return {**state, "figure_analyses": analyses}
 
 

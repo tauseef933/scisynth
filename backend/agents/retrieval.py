@@ -18,6 +18,7 @@ from backend.services.embedder import embedder
 
 class RetrievedChunk(BaseModel):
     chunk_id: str
+    document_id: str
     text: str
     score: float
     document_title: str
@@ -152,6 +153,7 @@ async def retrieve(query: str, top_k: int, db: AsyncSession) -> list[RetrievedCh
         retrieved.append(
             RetrievedChunk(
                 chunk_id=str(chunk.id),
+                document_id=str(chunk.document_id),
                 text=chunk.text,
                 score=candidate["rerank_score"],
                 document_title=doc.title if doc else "",

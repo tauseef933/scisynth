@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.config import settings
 from backend.db.models import Chunk, Document, Figure
+from backend.services.bm25_index import bm25_index
 from backend.services.chunker import chunk_document
 from backend.services.embedder import embedder
 
@@ -153,6 +154,8 @@ async def ingest_document(file_path: str, db: AsyncSession) -> Document:
 
     if qdrant_points:
         await qdrant_client.upsert(collection_name=QDRANT_COLLECTION, points=qdrant_points)
+
+    bm25_index.build([c["text"] for c in raw_chunks])
 
     for fig in figure_meta:
         figure_orm = Figure(

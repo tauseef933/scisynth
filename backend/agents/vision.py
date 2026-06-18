@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.config import settings
-from backend.db.models import Figure
+from backend.db.models import Document, Figure
 
 
 class FigureAnalysis(BaseModel):
@@ -73,10 +73,7 @@ async def analyze_figures(figures: list[Figure], db: AsyncSession) -> list[Figur
     results: list[FigureAnalysis] = []
 
     for figure in figures:
-        doc_result = await db.get(
-            __import__("backend.db.models", fromlist=["Document"]).Document,
-            figure.document_id,
-        )
+        doc_result = await db.get(Document, figure.document_id)
         file_path: str | None = doc_result.file_path if doc_result else None
 
         img_bytes: bytes | None = None

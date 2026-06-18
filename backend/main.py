@@ -10,7 +10,7 @@ from qdrant_client.models import Distance, VectorParams
 
 from backend.agents.ingestion import QDRANT_COLLECTION, VECTOR_SIZE
 from backend.api.routes.query import router as query_router
-#from backend.api.routes.report import router as report_router
+from backend.api.routes.report import router as report_router
 from backend.api.routes.sessions import router as sessions_router
 from backend.api.routes.upload import router as upload_router
 from backend.config import settings
@@ -47,5 +47,5 @@ app.add_middleware(
 
 app.include_router(upload_router)
 app.include_router(query_router)
-#app.include_router(report_router)
+app.include_router(report_router)
 app.include_router(sessions_router)
